@@ -438,9 +438,9 @@ class PromoIn(BaseModel):
 
 @router.post("/promos")
 async def promo_create(body: PromoIn, _: int = Depends(require_admin), session: AsyncSession = Depends(get_session)) -> dict:
-    from bot.services.promo import PromoTakenError, create_promo
+    from bot.services.promo import PromoTakenError, create_promo, normalize_code
 
-    code = body.code.strip()
+    code = normalize_code(body.code)
     reward = {k: v for k, v in body.reward.items() if k in ("dust", "coins", "tickets") and v}
     if not code or " " in code or len(code) > 32:
         raise bad("Код: без пробелов, до 32 символов.")

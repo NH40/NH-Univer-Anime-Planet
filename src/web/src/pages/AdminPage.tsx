@@ -482,7 +482,7 @@ function PromoSection() {
 		<>
 			<Panel title='Новый промокод' gold>
 				<div class='col'>
-					<input class='input' placeholder='КОД' value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} />
+					<input class='input' placeholder='КОД' style={{ textTransform: 'uppercase' }} value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} />
 					<div class='row' style={{ flexWrap: 'nowrap' }}>
 						<select class='input' style={{ width: 150 }} value={type} onChange={(e) => setType((e.target as HTMLSelectElement).value)}>
 							<option value='uses'>По активациям</option>

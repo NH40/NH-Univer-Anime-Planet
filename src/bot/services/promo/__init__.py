@@ -13,6 +13,7 @@ from bot.services.promo.promo import (
     delete_promo,
     get_status,
     list_status,
+    normalize_code,
     redeem,
 )
 
@@ -31,5 +32,6 @@ __all__ = [
     "delete_promo",
     "get_status",
     "list_status",
+    "normalize_code",
     "redeem",
 ]

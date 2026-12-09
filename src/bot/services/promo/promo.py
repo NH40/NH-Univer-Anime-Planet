@@ -111,6 +111,12 @@ async def delete_promo(session: AsyncSession, *, code: str) -> None:
     await session.commit()
 
 
+def normalize_code(code: str) -> str:
+    """Единая форма кода промокода — без пробелов по краям, в верхнем регистре. Через неё
+    проходят и создание (бот, Mini App), и активация: ввод не зависит от регистра."""
+    return code.strip().upper()
+
+
 async def create_promo(
     session: AsyncSession,
     *,
@@ -124,10 +130,13 @@ async def create_promo(
     """`reward` — {"tickets"|"coins"|"dust": количество}, только заданные ключи (не всегда
     все три, см. handlers/admin/promo.py — одна строка вида "coins:1000 tickets:5" вместо
     прежних фиксированных 3 чисел). Количество может быть отрицательным — промокод-штраф
-    (см. CLAUDE.md, "Промокоды"), клампится к 0 при активации, не здесь."""
+    (см. CLAUDE.md, "Промокоды"), клампится к 0 при активации, не здесь.
+
+    Код хранится в ВЕРХНЕМ регистре — `redeem` ищет так же (см. `normalize_code`), иначе
+    код, созданный в Mini App как "test50", бот не находил бы по введённому "test50"."""
     ok = await promo_repo.create(
         session,
-        code=code,
+        code=normalize_code(code),
         type_=type_,
         max_uses=max_uses,
         expires_at=expires_at,
@@ -144,6 +153,7 @@ async def redeem(session: AsyncSession, *, code: str, user_id: int, username: st
     логическая операция — один commit в конце. `used_count` инкрементируется атомарным
     UPDATE с условием прямо в WHERE (см. db/repositories/promocode) — гонка на лимите
     активаций исключена без отдельного Redis-лока."""
+    code = normalize_code(code)
     promo = await promo_repo.get_by_code(session, code)
     if promo is None:
         raise PromoNotFoundError
