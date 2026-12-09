@@ -22,6 +22,7 @@ from bot.db.repositories.celestial.celestial import (
     list_expired_games,
     owns_card,
     record_throw,
+    sync_celestial_holders,
     transfer_ownership,
     try_set_challenger,
 )
@@ -50,6 +51,7 @@ __all__ = [
     "list_expired_games",
     "owns_card",
     "record_throw",
+    "sync_celestial_holders",
     "transfer_ownership",
     "try_set_challenger",
 ]

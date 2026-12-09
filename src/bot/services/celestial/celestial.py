@@ -214,6 +214,9 @@ async def _transfer_after_loss(
     CLAUDE.md, "Небесные карты": все три случая эквивалентны. Не коммитит."""
     await celestial_repo.add_history(session, user_id=old_owner_id, card_id=card_id)
     await celestial_repo.transfer_ownership(session, card_id=card_id)
+    # Копия карты переезжает вместе с владением: у старого 0, у нового 1 (раньше строка
+    # инвентаря оставалась у проигравшего, а победитель карту в инвентаре не получал).
+    await celestial_repo.sync_celestial_holders(session, stars=CELESTIAL_CARD_STARS, card_id=card_id)
     return await _apply_divine_checks_after_transfer(
         session, old_owner_id=old_owner_id, new_owner_id=new_owner_id, season_id=season_id
     )

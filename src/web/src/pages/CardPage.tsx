@@ -29,8 +29,13 @@ export function CardPage({
 		null,
 	)
 	const tier = TIER_INFO[card.base_ubp]
-	// Небесные/божественные (10000+ UBP) — без слияния и распыления, как в боте.
-	const relic = card.base_ubp >= 10000
+	// Небесные/божественные — без слияния и распыления, как в боте.
+	const relic = !!card.is_celestial || !!card.is_divine || card.base_ubp >= 10000
+	const tierName = card.is_divine
+		? 'Божественная'
+		: card.is_celestial
+			? 'Небесная'
+			: (tier?.name ?? 'Особая')
 	const canMerge = !relic && card.stars < MAX_STARS && card.quantity >= MERGE_COPIES
 	const perCard = dustFor(card.base_ubp, card.stars)
 
@@ -55,14 +60,18 @@ export function CardPage({
 					image={card.image_full || card.image_url}
 					baseUbp={card.base_ubp}
 					stars={card.stars}
+					celestial={card.is_celestial}
+					divine={card.is_divine}
 				/>
 			</div>
 			<div style={{ textAlign: 'center' }}>
 				<div class='display' style={{ fontWeight: 800, fontSize: 18 }}>
 					{card.name}
 				</div>
-				<div style={{ color: tierColor(card.base_ubp), fontWeight: 800 }}>
-					{tier?.name ?? 'Особая'} · {'★'.repeat(card.stars)}
+				<div
+					style={{ color: tierColor(card.base_ubp, card.is_celestial, card.is_divine), fontWeight: 800 }}
+				>
+					{tierName} · {'★'.repeat(card.stars)}
 				</div>
 			</div>
 

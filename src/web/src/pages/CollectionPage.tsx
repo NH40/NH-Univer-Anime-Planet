@@ -91,6 +91,8 @@ export function CollectionPage({
 										baseUbp={card.base_ubp}
 										stars={card.stars}
 										quantity={card.quantity}
+										celestial={card.is_celestial}
+										divine={card.is_divine}
 										onClick={() => onOpenCard(card)}
 									/>
 								))}

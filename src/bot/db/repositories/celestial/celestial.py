@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -148,6 +148,40 @@ async def transfer_ownership(session: AsyncSession, *, card_id: int) -> Celestia
     await session.flush()
     return ownership
 
+
+
+_SYNC_HOLDERS_SQL = """
+WITH dropped AS (
+    UPDATE user_cards uc SET quantity = 0
+    FROM cards c
+    WHERE uc.card_id = c.id AND c.is_celestial AND uc.quantity > 0
+      AND (CAST(:card_id AS INTEGER) IS NULL OR uc.card_id = :card_id)
+      AND NOT EXISTS (
+          SELECT 1 FROM celestial_ownerships o WHERE o.card_id = uc.card_id AND o.owner_id = uc.user_id
+      )
+    RETURNING 1
+), granted AS (
+    INSERT INTO user_cards (user_id, card_id, stars, quantity)
+    SELECT o.owner_id, o.card_id, :stars, 1
+    FROM celestial_ownerships o
+    WHERE CAST(:card_id AS INTEGER) IS NULL OR o.card_id = :card_id
+    ON CONFLICT (user_id, card_id, stars) DO UPDATE SET quantity = 1
+    WHERE user_cards.quantity <> 1
+    RETURNING 1
+)
+SELECT (SELECT count(*) FROM dropped), (SELECT count(*) FROM granted)
+"""
+
+
+async def sync_celestial_holders(session: AsyncSession, *, stars: int, card_id: int | None = None) -> tuple[int, int]:
+    """Приводит инвентарь небесных карт к `celestial_ownerships`: ровно 1 копия у текущего
+    владельца, 0 у всех остальных (строки не удаляются — тот же принцип, что у распыления).
+    `card_id` — одна карта (переход владения), `None` — все сразу (разовый
+    `scripts/sync_celestial_inventory.py`). Идемпотентна. Не коммитит. Возвращает
+    (сколько строк обнулено, сколько выдано/исправлено)."""
+    result = await session.execute(text(_SYNC_HOLDERS_SQL), {"stars": stars, "card_id": card_id})
+    dropped, granted = result.one()
+    return int(dropped), int(granted)
 
 async def clear_challenge(session: AsyncSession, *, card_id: int) -> None:
     """Владелец отбился (выиграл бой) — претендент снимается, карта остаётся у владельца."""

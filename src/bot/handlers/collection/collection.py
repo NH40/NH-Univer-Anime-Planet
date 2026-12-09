@@ -5,10 +5,21 @@ from aiogram.types import CallbackQuery, InputMediaPhoto
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config.game import EVENT_CARD_UBP, ubp_for_stars
+from bot.config.game import (
+    CELESTIAL_CARD_BASE_UBP,
+    CELESTIAL_CARD_STARS,
+    DIVINE_CARD_BASE_UBP,
+    EVENT_CARD_UBP,
+    ubp_for_stars,
+)
 from bot.constant.collection import CB_COLL_EVENTS, CB_COLL_NAV_PREFIX, CB_COLL_TIER_PREFIX
 from bot.constant.deck import CB_DECK_COLLECTION
-from bot.db.repositories.inventory import OwnedStack, list_owned_stacks_in_event_universes, list_owned_stacks_in_tier
+from bot.db.repositories.inventory import (
+    OwnedStack,
+    list_owned_relic_stacks,
+    list_owned_stacks_in_event_universes,
+    list_owned_stacks_in_tier,
+)
 from bot.db.repositories.universe import get_by_code as get_universe
 from bot.db.repositories.user import get_by_id
 from bot.keyboards.collection import stack_view, tier_picker
@@ -30,6 +41,16 @@ async def _stacks(session: AsyncSession, user_id: int, universe_code: str | None
     (nav), что и обычные тиры, без отдельной ветки в каждом хендлере ниже."""
     if tier == EVENT_CARD_UBP:
         return await list_owned_stacks_in_event_universes(session, user_id)
+    if tier in (DIVINE_CARD_BASE_UBP, CELESTIAL_CARD_BASE_UBP):
+        # Реликвии текущей вселенной (см. CLAUDE.md, "Реликвии в коллекции") — тот же приём
+        # sentinel-тира, что у Ивентов.
+        return await list_owned_relic_stacks(
+            session,
+            user_id=user_id,
+            universe_code=universe_code,
+            divine=tier == DIVINE_CARD_BASE_UBP,
+            relic_stars=CELESTIAL_CARD_STARS,
+        )
     return await list_owned_stacks_in_tier(session, user_id=user_id, universe_code=universe_code, base_ubp=tier)
 
 
@@ -38,7 +59,10 @@ def _stack_caption(stack: OwnedStack, index: int, total: int) -> str:
         external_id=esc(stack.card.external_id),
         name=esc(stack.card.name),
         stars="🌟" * stack.stars,
-        ubp=ubp_for_stars(stack.card.base_ubp, stack.stars),
+        # Реликвия выдаётся сразу 5★ без слияний — её UBP равен base_ubp, а не base×6^4.
+        ubp=stack.card.base_ubp
+        if stack.card.is_celestial or stack.card.is_divine
+        else ubp_for_stars(stack.card.base_ubp, stack.stars),
         quantity=stack.quantity,
         description=description_block(stack.card.description, fallback=NO_DESCRIPTION),
         position=index + 1,

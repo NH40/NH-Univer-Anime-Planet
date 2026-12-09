@@ -69,6 +69,8 @@ export interface CardStack {
 	quantity: number
 	image_url: string
 	image_full?: string
+	is_celestial?: boolean
+	is_divine?: boolean
 }
 
 export interface CardStackPage {

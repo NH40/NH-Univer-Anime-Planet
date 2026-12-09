@@ -1,5 +1,7 @@
 from bot.texts.collection.collection import (
     BTN_BACK_TIERS,
+    BTN_CELESTIAL_TIER,
+    BTN_DIVINE_TIER,
     BTN_EVENTS_TIER,
     BTN_NEXT_1,
     BTN_NEXT_5,
@@ -14,6 +16,8 @@ from bot.texts.collection.collection import (
 
 __all__ = [
     "BTN_BACK_TIERS",
+    "BTN_CELESTIAL_TIER",
+    "BTN_DIVINE_TIER",
     "BTN_EVENTS_TIER",
     "BTN_NEXT_1",
     "BTN_NEXT_5",

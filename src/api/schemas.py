@@ -32,6 +32,8 @@ class CardStackOut(BaseModel):
     quantity: int
     image_url: str  # превью для сетки (WebP ~320px, `api/routers/img.py`)
     image_full: str = ""  # для экрана карточки (~720px)
+    is_celestial: bool = False
+    is_divine: bool = False
 
 
 class CardStackPageOut(BaseModel):

@@ -3,6 +3,8 @@ from __future__ import annotations
 TIER_PICKER_HEADER = "📚 <b>Коллекция</b> — {universe}\n\nВыбери тир:"
 TIER_BUTTON = "{ubp} UBP"
 BTN_EVENTS_TIER = "🎉 Ивенты"
+BTN_DIVINE_TIER = "✨ Божественные"
+BTN_CELESTIAL_TIER = "🌌 Небесные"
 
 EMPTY_TIER = "У тебя пока нет карт в этом тире."
 

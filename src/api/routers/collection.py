@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.auth import get_current_user_id
 from api.db import get_session
 from api.schemas import CardStackOut, CardStackPageOut
+from bot.config.game import CELESTIAL_CARD_STARS
 from bot.db.repositories.inventory import (
     OwnedStack,
     list_owned_stacks_in_event_universes_page,
@@ -33,6 +34,8 @@ def _stacks_out(stacks: list[OwnedStack]) -> list[CardStackOut]:
             quantity=stack.quantity,
             image_url=f"/api/img/{stack.card.image_path}?w=320",
             image_full=f"/api/img/{stack.card.image_path}?w=720",
+            is_celestial=stack.card.is_celestial,
+            is_divine=stack.card.is_divine,
         )
         for stack in stacks
     ]
@@ -73,8 +76,16 @@ async def get_collection(
     кнопке "Показать ещё", вместо того чтобы тянуть всю коллекцию одним ответом. `search`/`tier`
     — те же фильтры, что раньше применялись на уже загруженном массиве на клиенте, теперь в
     SQL, иначе поиск не находил бы карты, которые ещё не подгрузились. Пустая страница для
-    чужой/несуществующей вселенной — не 404, чужих данных тут и так нет."""
+    чужой/несуществующей вселенной — не 404, чужих данных тут и так нет. Реликвии вселенной
+    (божественные, затем небесные текущего владения) идут первыми."""
     stacks, has_more = await list_owned_stacks_in_universe_page(
-        session, user_id=user_id, universe_code=universe_code, offset=offset, limit=limit, search=search, tier=tier
+        session,
+        user_id=user_id,
+        universe_code=universe_code,
+        offset=offset,
+        limit=limit,
+        relic_stars=CELESTIAL_CARD_STARS,
+        search=search,
+        tier=tier,
     )
     return CardStackPageOut(items=_stacks_out(stacks), has_more=has_more)

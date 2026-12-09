@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import case, func, select, text
+from sqlalchemy import and_, case, exists, func, literal, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -117,6 +117,7 @@ async def list_owned_stacks_in_universe_page(
     universe_code: str,
     offset: int,
     limit: int,
+    relic_stars: int,
     search: str | None = None,
     tier: int | None = None,
 ) -> tuple[list[OwnedStack], bool]:
@@ -126,22 +127,65 @@ async def list_owned_stacks_in_universe_page(
     строку больше запрошенного, значит есть ещё, лишняя строка обрезается и превращается в
     has_more=True (правило 3 — минимум запросов). search/tier — тот же фильтр, что раньше
     делал фронтенд на уже загруженном массиве, теперь на стороне SQL, иначе поиск видел бы
-    только то, что успело подгрузиться."""
-    stmt = (
-        select(Card, UserCard.stars, UserCard.quantity)
-        .join(UserCard, UserCard.card_id == Card.id)
-        .where(Card.universe_code == universe_code, UserCard.user_id == user_id, UserCard.quantity > 0, Card.is_celestial.is_(False), Card.is_divine.is_(False))
-    )
+    только то, что успело подгрузиться.
+
+    В отличие от непостраничной версии, включает реликвии вселенной (сначала божественные,
+    потом небесные, потом обычные тиры) — см. `_owned_with_relics_stmt`."""
+    stmt, stars_col = _owned_with_relics_stmt(user_id=user_id, universe_code=universe_code, relic_stars=relic_stars)
     if search:
         stmt = stmt.where(Card.name.ilike(f"%{search}%"))
     if tier is not None:
         stmt = stmt.where(Card.base_ubp == tier)
-    stmt = stmt.order_by(Card.base_ubp.desc(), Card.external_id, UserCard.stars).offset(offset).limit(limit + 1)
+    stmt = stmt.order_by(
+        Card.is_divine.desc(), Card.is_celestial.desc(), Card.base_ubp.desc(), Card.external_id, stars_col
+    ).offset(offset).limit(limit + 1)
 
     result = await session.execute(stmt)
     rows = result.all()
     has_more = len(rows) > limit
     return [OwnedStack(card=card, stars=stars, quantity=qty) for card, stars, qty in rows[:limit]], has_more
+
+
+def _owned_with_relics_stmt(*, user_id: int, universe_code: str, relic_stars: int):
+    """Стопки игрока во вселенной ВМЕСТЕ с реликвиями (см. CLAUDE.md, "Реликвии в коллекции").
+
+    Небесная карта берётся НЕ из `user_cards`, а из `celestial_ownerships` (текущий владелец):
+    при потере карты (бой/отказ/таймаут) строка инвентаря не переезжает — у старого
+    владельца она остаётся, у нового её нет. Поэтому для небесных инвентарь не джойнится
+    вовсе, звёзды/количество — константы (`relic_stars`, 1 копия). Божественные — обычные
+    строки инвентаря (выдаются навсегда, не переходят). `relic_stars` — параметром, а не
+    импортом из config: репозитории конфиг сами не читают.
+
+    Возвращает (statement, выражение звёзд) — второе нужно вызывающему для ORDER BY."""
+    from bot.db.models.celestial_ownership import CelestialOwnership
+
+    owns_celestial = exists().where(CelestialOwnership.card_id == Card.id, CelestialOwnership.owner_id == user_id)
+    stars_col = case((Card.is_celestial, literal(relic_stars)), else_=UserCard.stars)
+    qty_col = case((Card.is_celestial, literal(1)), else_=UserCard.quantity)
+    stmt = (
+        select(Card, stars_col, qty_col)
+        .outerjoin(
+            UserCard,
+            (UserCard.card_id == Card.id) & (UserCard.user_id == user_id) & Card.is_celestial.is_(False),
+        )
+        .where(
+            Card.universe_code == universe_code,
+            or_(and_(Card.is_celestial, owns_celestial), and_(Card.is_celestial.is_(False), UserCard.quantity > 0)),
+        )
+    )
+    return stmt, stars_col
+
+
+async def list_owned_relic_stacks(
+    session: AsyncSession, *, user_id: int, universe_code: str, divine: bool, relic_stars: int
+) -> list[OwnedStack]:
+    """Реликвии игрока во вселенной для бота: `divine=True` — божественные, иначе небесные
+    (текущее владение, см. `_owned_with_relics_stmt`)."""
+    stmt, stars_col = _owned_with_relics_stmt(user_id=user_id, universe_code=universe_code, relic_stars=relic_stars)
+    kind = Card.is_divine if divine else Card.is_celestial
+    stmt = stmt.where(kind.is_(True)).order_by(Card.base_ubp.desc(), Card.external_id, stars_col)
+    result = await session.execute(stmt)
+    return [OwnedStack(card=card, stars=stars, quantity=qty) for card, stars, qty in result.all()]
 
 
 async def list_owned_stacks_in_event_universes_page(
