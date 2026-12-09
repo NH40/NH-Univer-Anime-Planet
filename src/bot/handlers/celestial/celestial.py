@@ -23,6 +23,7 @@ from bot.constant.celestial import (
     CB_CELESTIAL_DECLINE_PREFIX,
     CB_CELESTIAL_OPEN,
     CB_CELESTIAL_THROW_PREFIX,
+    CB_CELESTIAL_UNIVERSE_PREFIX,
     LOCK_ACTION_CELESTIAL_ACCEPT,
     LOCK_ACTION_CELESTIAL_DECLINE,
     LOCK_ACTION_CELESTIAL_THROW,
@@ -37,7 +38,14 @@ from bot.db.repositories.celestial import list_all_statuses
 from bot.db.repositories.season import get_active as get_active_season
 from bot.db.repositories.universe import get_by_code as get_universe_by_code
 from bot.db.repositories.user import get_by_id as get_user_by_id
-from bot.keyboards.celestial import celestial_detail_menu, celestial_list_menu, decline_confirm_menu, push_throw_menu
+from bot.db.repositories.user import get_many_by_ids as get_many_users_by_ids
+from bot.keyboards.celestial import (
+    celestial_detail_menu,
+    celestial_list_menu,
+    celestial_universe_menu,
+    decline_confirm_menu,
+    push_throw_menu,
+)
 from bot.services import celestial as celestial_service
 from bot.texts.celestial import (
     CELESTIAL_ACCEPT_DONE,
@@ -52,6 +60,12 @@ from bot.texts.celestial import (
     CELESTIAL_DETAIL_YOUR_THROWS,
     CELESTIAL_GAME_EXPIRED_ALERT,
     CELESTIAL_LIST_EMPTY,
+    CELESTIAL_LIST_ENTRY,
+    CELESTIAL_LIST_ENTRY_BATTLE,
+    CELESTIAL_LIST_ENTRY_CHALLENGER,
+    CELESTIAL_LIST_ENTRY_FREE,
+    CELESTIAL_LIST_ENTRY_OWNER,
+    CELESTIAL_LIST_FOOTER,
     CELESTIAL_LIST_HEADER,
     CELESTIAL_NOT_CHALLENGED_ALERT,
     CELESTIAL_NOT_PARTICIPANT_ALERT,
@@ -65,6 +79,8 @@ from bot.texts.celestial import (
     CELESTIAL_PUSH_MATCH_WON_CHALLENGER,
     CELESTIAL_PUSH_MATCH_WON_OWNER,
     CELESTIAL_PUSH_NEXT_GAME,
+    CELESTIAL_UNIVERSES_TEXT,
+    CELESTIAL_YOU_SUFFIX,
     DIVINE_PUSH_GLOBAL,
     DIVINE_PUSH_PSEUDO,
     DIVINE_PUSH_UNIVERSE,
@@ -156,22 +172,83 @@ async def _render_detail(session: AsyncSession, status: CelestialCardStatus, *, 
     return text, markup
 
 
-async def show_list(target: Message, session: AsyncSession, *, edit: bool) -> None:
-    statuses = await list_all_statuses(session)
-    if not statuses:
-        text, markup = CELESTIAL_LIST_HEADER + CELESTIAL_LIST_EMPTY, None
-    else:
-        text, markup = CELESTIAL_LIST_HEADER, celestial_list_menu(statuses)
+async def _send(target: Message, text: str, markup, *, edit: bool) -> None:
     if edit:
         await safe_edit_text(target, text, reply_markup=markup)
     else:
         await target.answer(text, reply_markup=markup)
 
 
+async def show_list(target: Message, session: AsyncSession, *, edit: bool) -> None:
+    """Экран 1 — выбор вселенной. Небесная карта выпадает только при крутке СВОЕЙ
+    вселенной (см. repositories.celestial.list_eligible_for_drop), поэтому и экран разделён
+    по вселенным, а не показывает все небесные карты бота одним списком."""
+    statuses = await list_all_statuses(session)
+    if not statuses:
+        await _send(target, CELESTIAL_LIST_EMPTY, None, edit=edit)
+        return
+
+    universes = []
+    for code in {s.card.universe_code for s in statuses}:
+        in_universe = [s for s in statuses if s.card.universe_code == code]
+        owned = sum(1 for s in in_universe if s.ownership is not None)
+        universes.append((code, await _universe_title(session, code), owned, len(in_universe)))
+    universes.sort(key=lambda u: u[1])
+    await _send(target, CELESTIAL_UNIVERSES_TEXT, celestial_universe_menu(universes), edit=edit)
+
+
+async def show_universe(target: Message, session: AsyncSession, *, universe_code: str, viewer_id: int) -> None:
+    """Экран 2 — небесные карты одной вселенной: ID, название, владелец, претендент/бой.
+    Имена владельцев и претендентов — одним запросом на все карты (правило 3, без N+1)."""
+    statuses = [s for s in await list_all_statuses(session) if s.card.universe_code == universe_code]
+    if not statuses:
+        await show_list(target, session, edit=True)
+        return
+
+    user_ids = {
+        uid
+        for s in statuses
+        if s.ownership is not None
+        for uid in (s.ownership.owner_id, s.ownership.challenger_id)
+        if uid is not None
+    }
+    users = await get_many_users_by_ids(session, list(user_ids))
+
+    def _name(user_id: int) -> str:
+        user = users.get(user_id)
+        name = esc(user.display_name or "—") if user else "—"
+        return name + (CELESTIAL_YOU_SUFFIX if user_id == viewer_id else "")
+
+    text = CELESTIAL_LIST_HEADER.format(universe=esc(await _universe_title(session, universe_code)))
+    for s in statuses:
+        text += CELESTIAL_LIST_ENTRY.format(external_id=esc(s.card.external_id), name=esc(s.card.name))
+        ownership = s.ownership
+        if ownership is None:
+            text += CELESTIAL_LIST_ENTRY_FREE
+            continue
+        text += CELESTIAL_LIST_ENTRY_OWNER.format(name=_name(ownership.owner_id))
+        if ownership.challenger_id is not None:
+            text += CELESTIAL_LIST_ENTRY_CHALLENGER.format(name=_name(ownership.challenger_id))
+        if s.battle is not None:
+            text += CELESTIAL_LIST_ENTRY_BATTLE.format(
+                owner_wins=s.battle.owner_wins, challenger_wins=s.battle.challenger_wins
+            )
+    text += CELESTIAL_LIST_FOOTER
+
+    await safe_edit_text(target, text, reply_markup=celestial_list_menu(statuses, viewer_id=viewer_id))
+
+
 @router.callback_query(F.data == CB_CELESTIAL_OPEN)
 async def cb_open_celestial(callback: CallbackQuery, session: AsyncSession) -> None:
     await callback.answer()
     await show_list(callback.message, session, edit=True)
+
+
+@router.callback_query(F.data.startswith(CB_CELESTIAL_UNIVERSE_PREFIX))
+async def cb_open_universe(callback: CallbackQuery, session: AsyncSession) -> None:
+    await callback.answer()
+    universe_code = callback.data[len(CB_CELESTIAL_UNIVERSE_PREFIX) :]
+    await show_universe(callback.message, session, universe_code=universe_code, viewer_id=callback.from_user.id)
 
 
 @router.callback_query(F.data.startswith(CB_CELESTIAL_CARD_PREFIX))

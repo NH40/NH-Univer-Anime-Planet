@@ -10,6 +10,7 @@ from bot.constant.celestial import (
     CB_CELESTIAL_DECLINE_PREFIX,
     CB_CELESTIAL_OPEN,
     CB_CELESTIAL_THROW_PREFIX,
+    CB_CELESTIAL_UNIVERSE_PREFIX,
 )
 from bot.constant.deck import CB_DECK_OPEN
 from bot.db.repositories.celestial import CelestialCardStatus
@@ -19,23 +20,50 @@ from bot.texts.celestial import (
     BTN_CELESTIAL_THROW,
     CELESTIAL_LIST_BUTTON_CONTESTED,
     CELESTIAL_LIST_BUTTON_FREE,
+    CELESTIAL_LIST_BUTTON_MINE,
     CELESTIAL_LIST_BUTTON_OWNED,
+    CELESTIAL_UNIVERSE_BUTTON,
     GAME_NAMES,
 )
 from bot.texts.common import BTN_BACK
 
 
-def celestial_list_menu(statuses: list[CelestialCardStatus]) -> InlineKeyboardMarkup:
-    rows: list[list[InlineKeyboardButton]] = []
-    for status in statuses:
-        if status.ownership is None:
-            label = CELESTIAL_LIST_BUTTON_FREE.format(name=status.card.name)
-        elif status.ownership.challenger_id is not None:
-            label = CELESTIAL_LIST_BUTTON_CONTESTED.format(name=status.card.name)
-        else:
-            label = CELESTIAL_LIST_BUTTON_OWNED.format(name=status.card.name)
-        rows.append([InlineKeyboardButton(text=label, callback_data=f"{CB_CELESTIAL_CARD_PREFIX}{status.card.id}")])
+def _card_label(status: CelestialCardStatus, viewer_id: int) -> str:
+    ownership = status.ownership
+    fmt = dict(external_id=status.card.external_id, name=status.card.name)
+    if ownership is None:
+        return CELESTIAL_LIST_BUTTON_FREE.format(**fmt)
+    if ownership.challenger_id is not None:
+        return CELESTIAL_LIST_BUTTON_CONTESTED.format(**fmt)
+    if ownership.owner_id == viewer_id:
+        return CELESTIAL_LIST_BUTTON_MINE.format(**fmt)
+    return CELESTIAL_LIST_BUTTON_OWNED.format(**fmt)
+
+
+def celestial_universe_menu(universes: list[tuple[str, str, int, int]]) -> InlineKeyboardMarkup:
+    """Экран выбора вселенной. `universes` — (universe_code, title, owned, total): сколько
+    небесных карт вселенной уже кем-то заняты из общего числа."""
+    rows = [
+        [
+            InlineKeyboardButton(
+                text=CELESTIAL_UNIVERSE_BUTTON.format(title=title, owned=owned, total=total),
+                callback_data=f"{CB_CELESTIAL_UNIVERSE_PREFIX}{code}",
+            )
+        ]
+        for code, title, owned, total in universes
+    ]
     rows.append([InlineKeyboardButton(text=BTN_BACK, callback_data=CB_DECK_OPEN)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def celestial_list_menu(statuses: list[CelestialCardStatus], *, viewer_id: int) -> InlineKeyboardMarkup:
+    """Небесные карты ОДНОЙ вселенной по 2 в строке — открыть карту (принять бой/бросить)."""
+    buttons = [
+        InlineKeyboardButton(text=_card_label(status, viewer_id), callback_data=f"{CB_CELESTIAL_CARD_PREFIX}{status.card.id}")
+        for status in statuses
+    ]
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([InlineKeyboardButton(text=BTN_BACK, callback_data=CB_CELESTIAL_OPEN)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -66,7 +94,9 @@ def celestial_detail_menu(
         rows.append([InlineKeyboardButton(text=BTN_CELESTIAL_ACCEPT, callback_data=f"{CB_CELESTIAL_ACCEPT_PREFIX}{card_id}")])
         rows.append([InlineKeyboardButton(text=BTN_CELESTIAL_DECLINE, callback_data=f"{CB_CELESTIAL_DECLINE_PREFIX}{card_id}")])
 
-    rows.append([InlineKeyboardButton(text=BTN_BACK, callback_data=CB_CELESTIAL_OPEN)])
+    rows.append(
+        [InlineKeyboardButton(text=BTN_BACK, callback_data=f"{CB_CELESTIAL_UNIVERSE_PREFIX}{status.card.universe_code}")]
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

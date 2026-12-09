@@ -2,11 +2,29 @@ from __future__ import annotations
 
 BTN_CELESTIAL_MENU = "🌌 Небесные карты"
 
-CELESTIAL_LIST_HEADER = "🌌 <b>Небесные карты</b>\n\nВсего одна такая карта на весь бот — один владелец и максимум один претендент за раз.\n\n"
-CELESTIAL_LIST_EMPTY = "Пока ни одна небесная карта не настроена."
-CELESTIAL_LIST_BUTTON_FREE = "🆓 {name}"
-CELESTIAL_LIST_BUTTON_OWNED = "👑 {name}"
-CELESTIAL_LIST_BUTTON_CONTESTED = "⚔️ {name}"
+# Экран 1 — выбор вселенной (небесная карта выпадает только при крутке СВОЕЙ вселенной).
+CELESTIAL_UNIVERSES_TEXT = (
+    "🌌 <b>Небесные карты</b>\n\n"
+    "<i>Каждая карта существует в единственном экземпляре и выпадает только при крутке "
+    "своей вселенной. Если у карты уже есть владелец — за неё придётся сразиться.</i>\n\n"
+    "Выберите вселенную:"
+)
+CELESTIAL_UNIVERSE_BUTTON = "{title} · занято {owned}/{total}"
+CELESTIAL_LIST_EMPTY = "🌌 <b>Небесные карты</b>\n\nПока ни одна небесная карта не настроена."
+
+# Экран 2 — карты выбранной вселенной: ID, владелец, претендент.
+CELESTIAL_LIST_HEADER = "🌌 <b>Небесные карты — {universe}</b>\n\n"
+CELESTIAL_LIST_ENTRY = "<b>#{external_id} {name}</b>\n"
+CELESTIAL_LIST_ENTRY_FREE = "     ⚪ Свободна\n"
+CELESTIAL_LIST_ENTRY_OWNER = "     👑 Владелец: {name}\n"
+CELESTIAL_LIST_ENTRY_CHALLENGER = "     ⚔️ Претендент: {name}\n"
+CELESTIAL_LIST_ENTRY_BATTLE = "     ⚔️ Идёт бой, счёт {owner_wins}:{challenger_wins}\n"
+CELESTIAL_LIST_FOOTER = "\nНажмите на карту, чтобы открыть её."
+CELESTIAL_YOU_SUFFIX = " (вы)"
+CELESTIAL_LIST_BUTTON_FREE = "⚪ #{external_id} {name}"
+CELESTIAL_LIST_BUTTON_OWNED = "👑 #{external_id} {name}"
+CELESTIAL_LIST_BUTTON_MINE = "⭐ #{external_id} {name}"
+CELESTIAL_LIST_BUTTON_CONTESTED = "⚔️ #{external_id} {name}"
 
 CELESTIAL_DETAIL_HEADER = "🌌 <b>{name}</b> ({universe})\n"
 CELESTIAL_DETAIL_FREE = "Ещё никем не найдена — выпадает с шансом на крутке в этой вселенной."

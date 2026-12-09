@@ -2,6 +2,8 @@ from __future__ import annotations
 
 # --- Небесные карты (см. CLAUDE.md, "Небесные карты") ---
 CB_CELESTIAL_OPEN = "celestial:open"
+# Вкладка вселенной на экране списка — universe_code дописывается в конец.
+CB_CELESTIAL_UNIVERSE_PREFIX = "celestial:u:"
 CB_CELESTIAL_CARD_PREFIX = "celestial:card:"
 CB_CELESTIAL_ACCEPT_PREFIX = "celestial:accept:"
 CB_CELESTIAL_DECLINE_PREFIX = "celestial:decline:"
