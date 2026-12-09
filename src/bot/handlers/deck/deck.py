@@ -32,7 +32,7 @@ from bot.keyboards.celestial import push_accept_decline_menu
 from bot.keyboards.deck import chances_menu, chances_tier_menu, deck_menu, roll_result_menu
 from bot.services import ticket
 from bot.services.card import UniverseNotReadyError, get_tier_map
-from bot.services.gacha import NoActiveSeasonError, NotEnoughTicketsError, roll_one
+from bot.services.gacha import NoActiveSeasonError, NotEnoughTicketsError, UniverseDisabledError, roll_one
 from bot.texts.celestial import (
     CELESTIAL_PUSH_NEW_CHALLENGE_OWNER,
     CELESTIAL_PUSH_NEW_CHALLENGER_SELF,
@@ -51,6 +51,7 @@ from bot.texts.deck import (
     NO_ACTIVE_SEASON,
     NO_DESCRIPTION,
     NO_UNIVERSE_SELECTED,
+    UNIVERSE_DISABLED,
     NOT_ENOUGH_TICKETS,
     ROLL_DELIVERY_FAILED,
     TIER_EMOJI,
@@ -173,6 +174,9 @@ async def cb_roll1(callback: CallbackQuery, session: AsyncSession, redis: Redis,
             result = await roll_one(session, redis, user_id=user_id, universe_code=user.universe_selected)
         except NoActiveSeasonError:
             await callback.message.answer(NO_ACTIVE_SEASON)
+            return
+        except UniverseDisabledError:
+            await callback.message.answer(UNIVERSE_DISABLED.format(universe=esc(user.universe_selected)))
             return
         except UniverseNotReadyError as exc:
             await callback.message.answer(
@@ -338,6 +342,9 @@ async def cb_roll_many(callback: CallbackQuery, session: AsyncSession, redis: Re
             results = await roll_many(session, redis, user_id=user_id, universe_code=user.universe_selected, count=max(1, count))
         except NoActiveSeasonError:
             await callback.message.answer(NO_ACTIVE_SEASON)
+            return
+        except UniverseDisabledError:
+            await callback.message.answer(UNIVERSE_DISABLED.format(universe=esc(user.universe_selected)))
             return
         except UniverseNotReadyError as exc:
             await callback.message.answer(UNIVERSE_NOT_READY.format(universe=esc(user.universe_selected), tiers=", ".join(map(str, exc.missing_tiers))))

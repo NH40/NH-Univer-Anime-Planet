@@ -29,7 +29,7 @@ from bot.db.repositories.universe import list_active as list_active_universes
 from bot.db.repositories.user import get_by_id, set_universe
 from bot.services import ticket
 from bot.services.card import UniverseNotReadyError
-from bot.services.gacha import NoActiveSeasonError, NotEnoughTicketsError, roll_many
+from bot.services.gacha import NoActiveSeasonError, NotEnoughTicketsError, UniverseDisabledError, roll_many
 
 router = APIRouter(prefix="/api", tags=["game"])
 
@@ -111,6 +111,8 @@ async def post_roll(
             results = await roll_many(session, redis, user_id=user_id, universe_code=user.universe_selected, count=max(1, count))
         except NoActiveSeasonError:
             raise bad("Сезон ещё не начался.")
+        except UniverseDisabledError:
+            raise bad("Эта вселенная сейчас закрыта для круток — выбери другую.")
         except UniverseNotReadyError:
             raise bad("Вселенная ещё не готова для круток.")
         except NotEnoughTicketsError:

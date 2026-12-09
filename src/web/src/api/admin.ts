@@ -141,6 +141,9 @@ export const admin = {
 	events: () => apiFetch<{ code: string; title: string; active: boolean }[]>(`${A}/events`),
 	eventToggle: (code: string, enabled: boolean) =>
 		apiPost<Msg>(`${A}/events/${encodeURIComponent(code)}`, { enabled }),
+	universeSwitch: () => apiFetch<{ code: string; title: string; active: boolean; cards: number }[]>(`${A}/universe-switch`),
+	universeToggle: (code: string, enabled: boolean) =>
+		apiPost<Msg>(`${A}/universe-switch/${encodeURIComponent(code)}`, { enabled }),
 	payments: (offset = 0) =>
 		apiFetch<{ items: PaymentRow[]; has_more: boolean }>(`${A}/payments?offset=${offset}`),
 	admins: () => apiFetch<{ id: number; name: string; super: boolean }[]>(`${A}/admins`),

@@ -3,6 +3,8 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.constant.admin import (
+    CB_ADMIN_UNIVERSE_TOGGLE_PREFIX,
+    CB_ADMIN_UNIVERSES,
     CB_ADMIN_BROADCAST_CONFIRM,
     CB_ADMIN_BROADCAST_START,
     CB_ADMIN_DELETE_ACCOUNT_CONFIRM_PREFIX,
@@ -52,6 +54,9 @@ from bot.constant.admin import (
     CB_ADMIN_WIPE_START,
 )
 from bot.texts.admin import (
+    BTN_ADMIN_UNIVERSES,
+    BTN_UNIVERSE_ACTIVATE_PREFIX,
+    BTN_UNIVERSE_DEACTIVATE_PREFIX,
     BTN_ADMIN_BROADCAST,
     BTN_ADMIN_DELETE_ACCOUNT,
     BTN_ADMIN_EVENTS,
@@ -123,7 +128,10 @@ def admin_menu(*, tech_mode_enabled: bool, is_super_admin: bool = False) -> Inli
         ],
         # Ивенты — контентная функция, не деструктивная, доступна ЛЮБОМУ админу, не
         # только супер-админу (в отличие от блока ниже).
-        [InlineKeyboardButton(text=BTN_ADMIN_EVENTS, callback_data=CB_ADMIN_EVENTS)],
+        [
+            InlineKeyboardButton(text=BTN_ADMIN_EVENTS, callback_data=CB_ADMIN_EVENTS),
+            InlineKeyboardButton(text=BTN_ADMIN_UNIVERSES, callback_data=CB_ADMIN_UNIVERSES),
+        ],
     ]
     if is_super_admin:
         # Управление правами и полный сброс БД доступны ТОЛЬКО супер-админам (ADMIN_IDS из
@@ -379,6 +387,21 @@ def events_menu(statuses: list[EventStatus]) -> InlineKeyboardMarkup:
             )
         ]
         for s in statuses
+    ]
+    rows.append([InlineKeyboardButton(text=BTN_BACK, callback_data=CB_ADMIN_OPEN)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def universes_menu(items: list[tuple[str, str, bool]]) -> InlineKeyboardMarkup:
+    """items — (код, название, включена): по кнопке-переключателю на вселенную."""
+    rows = [
+        [
+            InlineKeyboardButton(
+                text=f"{BTN_UNIVERSE_DEACTIVATE_PREFIX if active else BTN_UNIVERSE_ACTIVATE_PREFIX}{title}",
+                callback_data=f"{CB_ADMIN_UNIVERSE_TOGGLE_PREFIX}{code}",
+            )
+        ]
+        for code, title, active in items
     ]
     rows.append([InlineKeyboardButton(text=BTN_BACK, callback_data=CB_ADMIN_OPEN)])
     return InlineKeyboardMarkup(inline_keyboard=rows)

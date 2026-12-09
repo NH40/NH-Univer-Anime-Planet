@@ -83,3 +83,5 @@ CB_ADMIN_WIPE_CONFIRM = "admin:wipe_confirm"
 # Ивенты — доступно ЛЮБОМУ админу (не только супер-админу), см. handlers/admin/events.
 CB_ADMIN_EVENTS = "admin:events"
 CB_ADMIN_EVENT_TOGGLE_PREFIX = "admin:event_toggle:"
+CB_ADMIN_UNIVERSES = "admin:universes"
+CB_ADMIN_UNIVERSE_TOGGLE_PREFIX = "admin:universe_toggle:"

@@ -597,6 +597,30 @@ async def event_toggle(code: str, body: ToggleIn, _: int = Depends(require_admin
     return {"message": f"{current.title}: {'включён' if body.enabled else 'выключен'}"}
 
 
+@router.get("/universe-switch")
+async def universe_switch(_: int = Depends(require_admin), session: AsyncSession = Depends(get_session)) -> list[dict]:
+    """Обычные вселенные с флагом «включена для крутки» и числом карт (переключатель, как в /admin бота)."""
+    from bot.db.repositories.universe import card_counts, list_regular
+
+    counts = await card_counts(session)
+    return [{"code": u.code, "title": u.title, "active": u.is_active, "cards": counts.get(u.code, 0)}
+            for u in await list_regular(session)]
+
+
+@router.post("/universe-switch/{code}")
+async def universe_toggle(code: str, body: ToggleIn, _: int = Depends(require_admin),
+                          session: AsyncSession = Depends(get_session)) -> dict:
+    """Включить/выключить вселенную. Анонс не рассылаем — его админ делает сам (рассылкой или постом)."""
+    from bot.db.repositories.universe import list_regular, set_active
+
+    current = next((u for u in await list_regular(session) if u.code == code), None)
+    if current is None:
+        raise bad("Вселенная не найдена.")
+    title = current.title
+    await set_active(session, code, body.enabled)
+    return {"message": f"{title}: {'включена — её уже можно крутить' if body.enabled else 'выключена'}"}
+
+
 # ---------------------------------------------------------------- платежи и админы
 
 @router.get("/payments")

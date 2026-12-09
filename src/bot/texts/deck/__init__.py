@@ -27,6 +27,7 @@ from bot.texts.deck.deck import (
     ROLL_DELIVERY_FAILED,
     TIER_EMOJI,
     TIER_NAMES,
+    UNIVERSE_DISABLED,
     UNIVERSE_NOT_READY,
 )
 
@@ -59,5 +60,6 @@ __all__ = [
     "ROLL_DELIVERY_FAILED",
     "TIER_EMOJI",
     "TIER_NAMES",
+    "UNIVERSE_DISABLED",
     "UNIVERSE_NOT_READY",
 ]

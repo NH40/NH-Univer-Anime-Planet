@@ -12,6 +12,7 @@ from bot.handlers.admin import (
     promo,
     referral,
     season,
+    universes,
 )
 
 router = Router(name="admin_root")
@@ -22,6 +23,7 @@ router.include_router(admin.router)
 router.include_router(admin_manage.router)
 router.include_router(db_wipe.router)
 router.include_router(events.router)
+router.include_router(universes.router)
 router.include_router(season.router)
 router.include_router(promo.router)
 router.include_router(referral.router)

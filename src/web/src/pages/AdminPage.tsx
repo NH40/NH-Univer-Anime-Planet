@@ -585,6 +585,7 @@ function MassSection() {
 function SeasonSection({ isSuper }: { isSuper: boolean }) {
 	const { data: dash, load: loadDash } = useLoad<Dashboard>(admin.dashboard)
 	const { data: events, load } = useLoad(admin.events)
+	const { data: universes, load: loadUniverses } = useLoad(admin.universeSwitch)
 	const [version, setVersion] = useState('')
 	return (
 		<>
@@ -616,6 +617,31 @@ function SeasonSection({ isSuper }: { isSuper: boolean }) {
 				</div>
 				<div class='hint' style={{ marginTop: 6 }}>
 					Новый сезон: UBP сезона → в «всего», награды топ-10 по каждой вселенной, пуш всем.
+				</div>
+			</Panel>
+			<Panel title='Вселенные'>
+				{universes?.map((u) => (
+					<div class='list-row' key={u.code}>
+						<div class='list-main'>
+							<div class='list-title'>
+								{u.active ? '🟢' : '⚪'} {u.title}
+							</div>
+							<div class='hint'>{u.cards} карт</div>
+						</div>
+						<button
+							type='button'
+							class={u.active ? 'btn btn-sm btn-ghost' : 'btn btn-sm btn-gold'}
+							onClick={async () => {
+								await run(() => admin.universeToggle(u.code, !u.active))
+								loadUniverses()
+							}}
+						>
+							{u.active ? 'Выключить' : 'Включить'}
+						</button>
+					</div>
+				))}
+				<div class='hint' style={{ marginTop: 6 }}>
+					Выключенную нельзя выбрать для крутки, карты у игроков остаются. Новая вселенная после загрузки выключена — включи к анонсу.
 				</div>
 			</Panel>
 			<Panel title='Ивенты' gold>

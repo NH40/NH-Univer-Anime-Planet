@@ -23,6 +23,7 @@ from bot.constant.referral import TRANSACTION_REASON_REFERRAL_REWARD
 from bot.db.models.card import Card
 from bot.db.models.enums import TransactionCurrency
 from bot.db.models.transaction import Transaction
+from bot.db.models.universe import Universe
 from bot.db.repositories.card import list_by_universe
 from bot.db.repositories.inventory import add_card
 from bot.db.repositories.season import get_active as get_active_season
@@ -42,6 +43,10 @@ class NotEnoughTicketsError(Exception):
 
 class NoActiveSeasonError(Exception):
     pass
+
+
+class UniverseDisabledError(Exception):
+    """Вселенная выключена админом (Universe.is_active=False) — крутить в ней нельзя."""
 
 
 @dataclass
@@ -72,6 +77,11 @@ async def roll_one(session: AsyncSession, redis: Redis, *, user_id: int, univers
     season = await get_active_season(session)
     if season is None:
         raise NoActiveSeasonError
+
+    # Выключенная админом вселенная (новая — выключена до анонса) — до списания тикета.
+    universe = await session.get(Universe, universe_code)
+    if universe is None or not universe.is_active or universe.is_event:
+        raise UniverseDisabledError
 
     # Кидает UniverseNotReadyError, если во вселенной не заполнен один из тиров —
     # намеренно наружу, до списания тикетов (см. решение пользователя про пустые тиры).

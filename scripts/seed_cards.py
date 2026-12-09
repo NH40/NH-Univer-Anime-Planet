@@ -80,6 +80,7 @@ KNOWN_UNIVERSE_TITLES = {
     "onepiece": "One Piece",
     "lookism": "Lookism",
     "genshin": "Genshin Impact",
+    "fate": "Fate",
 }
 
 DESCRIPTIONS_FILENAME = "descriptions.csv"
@@ -301,8 +302,11 @@ async def apply(universes: dict[str, str], cards: list[ParsedCard], *, dry_run: 
         for code, title in universes.items():
             is_event = code in EVENT_UNIVERSE_TITLES
             stmt = (
+                # Новая обычная вселенная появляется ВЫКЛЮЧЕННОЙ (is_active=False): админ включает её
+                # в /admin → «🌍 Вселенные», когда готов анонс. У уже существующих is_active не трогаем
+                # (on_conflict обновляет только title/is_event). Ивентовыми управляет services/event.
                 pg_insert(Universe)
-                .values(code=code, title=title, is_event=is_event)
+                .values(code=code, title=title, is_event=is_event, is_active=is_event)
                 .on_conflict_do_update(index_elements=[Universe.code], set_={"title": title, "is_event": is_event})
             )
             if not dry_run:
