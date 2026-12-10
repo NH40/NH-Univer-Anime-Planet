@@ -37,6 +37,8 @@ class PromoCode(Base):
     # отличие от прежней чисто вычисляемой активности, эту можно включить обратно:
     # is_active=False просто блокирует redeem(), не трогает expires_at/used_count.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Только участники спонсорского чата BTF (проверка при вводе — services/sponsor), 2026-12-10.
+    sponsor_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     # {"dust": 100, "coins": 0, "tickets": 0, "cards": [...]}
     reward: Mapped[dict] = mapped_column(JSON)

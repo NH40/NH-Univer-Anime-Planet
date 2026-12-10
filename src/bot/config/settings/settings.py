@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # этот API. Уведомления о платежах LBP переотправляются по этому адресу (вебхук LBP),
     # чтобы там зачислялось сразу. Пусто — LBP зачислит своей фоновой проверкой (до минуты).
     yookassa_forward_url: str = ""
+    # «Только для спонсоров» в промокодах: BTF отвечает, состоит ли игрок в его спонсорском чате
+    # (services/sponsor). Тот же токен, что SPONSOR_API_TOKEN в .env BTF. Пусто — такие коды не активируются.
+    sponsor_check_url: str = "http://btf_api:8000/internal/sponsor"
+    sponsor_api_token: str = ""
 
     log_level: str = "INFO"
     tz: str = "Europe/Moscow"

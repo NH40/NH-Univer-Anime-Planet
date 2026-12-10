@@ -426,7 +426,8 @@ async def promos(_: int = Depends(require_admin), session: AsyncSession = Depend
     from bot.services.promo import list_status
 
     return [{"code": p.code, "active": p.is_active, "deactivated": p.deactivated, "dust": p.dust, "coins": p.coins,
-             "tickets": p.tickets, "max_uses": p.max_uses, "used": p.used_count} for p in await list_status(session, limit=50)]
+             "tickets": p.tickets, "max_uses": p.max_uses, "used": p.used_count, "sponsor": p.sponsor_only}
+            for p in await list_status(session, limit=50)]
 
 
 class PromoIn(BaseModel):
@@ -434,6 +435,7 @@ class PromoIn(BaseModel):
     type: str  # uses | time | users
     param: str  # число активаций / часов / username через запятую
     reward: dict[str, int]
+    sponsor: bool = False  # только участники спонсорского чата BTF
 
 
 @router.post("/promos")
@@ -463,7 +465,8 @@ async def promo_create(body: PromoIn, _: int = Depends(require_admin), session: 
     else:
         raise bad("Неизвестный тип.")
     try:
-        await create_promo(session, code=code, type_=type_, max_uses=max_uses, expires_at=expires, allowed_usernames=users, reward=reward)
+        await create_promo(session, code=code, type_=type_, max_uses=max_uses, expires_at=expires, allowed_usernames=users, reward=reward,
+                           sponsor_only=body.sponsor)
     except PromoTakenError:
         raise bad("Такой код уже есть.")
     return {"message": f"Промокод {code} создан."}

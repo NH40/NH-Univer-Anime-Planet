@@ -53,6 +53,11 @@ services:
       # вместе с контейнером (--rm), и следующий `docker compose run` снова видит
       # пустую migrations/versions/. С bind-mount файл сразу оказывается на хосте.
       - ./migrations:/app/migrations
+    # `edge` — чтобы спросить BTF (`btf_api`), спонсор ли игрок (промокоды «только спонсоры»,
+    # services/sponsor). Обращение — по имени контейнера, алиас `bot` в edge никто не резолвит.
+    networks:
+      - default
+      - edge
     depends_on:
       postgres:
         condition: service_healthy

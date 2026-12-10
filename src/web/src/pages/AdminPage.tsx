@@ -465,11 +465,12 @@ function PromoSection() {
 	const [type, setType] = useState('uses')
 	const [param, setParam] = useState('100')
 	const [reward, setReward] = useState({ dust: '', coins: '', tickets: '' })
+	const [sponsor, setSponsor] = useState(false) // только участники спонсорского чата BTF
 
 	const create = async () => {
 		const r: Record<string, number> = {}
 		for (const [k, v] of Object.entries(reward)) if (Number(v)) r[k] = Number(v)
-		if (await run(() => admin.createPromo(code, type, param, r))) {
+		if (await run(() => admin.createPromo(code, type, param, r, sponsor))) {
 			setCode('')
 			load()
 		}
@@ -496,6 +497,10 @@ function PromoSection() {
 							onInput={(e) => setParam((e.target as HTMLInputElement).value)}
 						/>
 					</div>
+					<label class='row' style={{ gap: 8, alignItems: 'center' }}>
+						<input type='checkbox' checked={sponsor} onChange={(e) => setSponsor((e.target as HTMLInputElement).checked)} />
+						💎 Только спонсоры (участники спонсорского чата)
+					</label>
 					<div class='row' style={{ flexWrap: 'nowrap' }}>
 						{(['dust', 'coins', 'tickets'] as const).map((k) => (
 							<input
@@ -521,7 +526,7 @@ function PromoSection() {
 					<div class='list-row' key={p.code} style={{ flexWrap: 'wrap' }}>
 						<div class='list-main'>
 							<div class='list-title'>
-								{p.active ? '✅' : '❌'} {p.code}
+								{p.active ? '✅' : '❌'} {p.sponsor ? '💎 ' : ''}{p.code}
 							</div>
 							<div class='list-sub'>
 								{[p.dust && `✨${p.dust}`, p.coins && `💎${p.coins}`, p.tickets && `🎫${p.tickets}`].filter(Boolean).join(' ')} ·{' '}

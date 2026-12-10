@@ -1,3 +1,3 @@
-from bot.constant.promo.promo import CB_PROMO_REDEEM_CANCEL
+from bot.constant.promo.promo import CB_PROMO_REDEEM_CANCEL, PROMO_SPONSOR_TOKENS
 
-__all__ = ["CB_PROMO_REDEEM_CANCEL"]
+__all__ = ["CB_PROMO_REDEEM_CANCEL", "PROMO_SPONSOR_TOKENS"]

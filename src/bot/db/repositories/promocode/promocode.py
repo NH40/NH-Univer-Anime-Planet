@@ -32,6 +32,7 @@ async def create(
     expires_at: datetime | None,
     allowed_usernames: list[str] | None,
     reward: dict,
+    sponsor_only: bool = False,
 ) -> bool:
     """Атомарный insert — False, если код уже занят. Не коммитит — вызывающий сервис
     коммитит сам (leaf-операция, но пусть решает сервис для единообразия с остальными
@@ -45,6 +46,7 @@ async def create(
             expires_at=expires_at,
             allowed_usernames=allowed_usernames,
             reward=reward,
+            sponsor_only=sponsor_only,
         )
         .on_conflict_do_nothing(index_elements=[PromoCode.code])
         .returning(PromoCode.code)

@@ -77,6 +77,7 @@ export interface Promo {
 	tickets: number
 	max_uses: number | null
 	used: number
+	sponsor?: boolean
 }
 
 export interface Campaign {
@@ -130,8 +131,8 @@ export const admin = {
 	massGrant: (currency: string, amount: number) => apiPost<Msg>(`${A}/mass-grant`, { currency, amount }),
 	broadcast: (text: string) => apiPost<Msg>(`${A}/broadcast`, { text }),
 	promos: () => apiFetch<Promo[]>(`${A}/promos`),
-	createPromo: (code: string, type: string, param: string, reward: Record<string, number>) =>
-		apiPost<Msg>(`${A}/promos`, { code, type, param, reward }),
+	createPromo: (code: string, type: string, param: string, reward: Record<string, number>, sponsor = false) =>
+		apiPost<Msg>(`${A}/promos`, { code, type, param, reward, sponsor }),
 	promoAction: (code: string, action: 'activate' | 'deactivate' | 'delete') =>
 		apiPost<Msg>(`${A}/promos/${encodeURIComponent(code)}/${action}`, {}),
 	referrals: () => apiFetch<Campaign[]>(`${A}/referrals`),

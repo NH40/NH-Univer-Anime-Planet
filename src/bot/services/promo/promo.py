@@ -10,6 +10,7 @@ from bot.db.models.enums import PromoCodeType, TransactionCurrency
 from bot.db.models.transaction import Transaction
 from bot.db.repositories import promocode as promo_repo
 from bot.db.repositories.user import apply_coins_delta, apply_dust_delta
+from bot.services import sponsor as sponsor_service
 from bot.services import ticket
 
 
@@ -34,6 +35,14 @@ class PromoNotAllowedError(Exception):
     pass
 
 
+class PromoSponsorOnlyError(Exception):
+    """Код только для спонсоров, а игрока нет в спонсорском чате BTF."""
+
+
+class PromoSponsorCheckError(Exception):
+    """Код только для спонсоров, а проверить членство сейчас нельзя (BTF не ответил)."""
+
+
 class PromoUsesExhaustedError(Exception):
     pass
 
@@ -52,6 +61,7 @@ class PromoStatus:
     tickets: int
     max_uses: int | None
     used_count: int
+    sponsor_only: bool = False
 
 
 def _status_from_row(promo) -> PromoStatus:
@@ -68,6 +78,7 @@ def _status_from_row(promo) -> PromoStatus:
         tickets=int(reward.get("tickets", 0)),
         max_uses=promo.max_uses,
         used_count=promo.used_count,
+        sponsor_only=promo.sponsor_only,
     )
 
 
@@ -126,6 +137,7 @@ async def create_promo(
     expires_at: datetime | None,
     allowed_usernames: list[str] | None,
     reward: dict[str, int],
+    sponsor_only: bool = False,
 ) -> None:
     """`reward` — {"tickets"|"coins"|"dust": количество}, только заданные ключи (не всегда
     все три, см. handlers/admin/promo.py — одна строка вида "coins:1000 tickets:5" вместо
@@ -142,6 +154,7 @@ async def create_promo(
         expires_at=expires_at,
         allowed_usernames=allowed_usernames,
         reward=reward,
+        sponsor_only=sponsor_only,
     )
     if not ok:
         raise PromoTakenError
@@ -168,6 +181,15 @@ async def redeem(session: AsyncSession, *, code: str, user_id: int, username: st
         allowed = {u.lower() for u in promo.allowed_usernames}
         if username is None or username.lower() not in allowed:
             raise PromoNotAllowedError
+
+    if promo.sponsor_only:
+        # Членство — на момент ввода: вступивший в спонсорский чат позже создания кода тоже проходит.
+        try:
+            sponsor = await sponsor_service.is_sponsor(user_id)
+        except sponsor_service.SponsorCheckUnavailableError:
+            raise PromoSponsorCheckError from None
+        if not sponsor:
+            raise PromoSponsorOnlyError
 
     redeemed = await promo_repo.create_redemption(session, code=code, user_id=user_id)
     if not redeemed:

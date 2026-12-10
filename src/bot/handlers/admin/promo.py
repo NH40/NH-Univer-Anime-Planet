@@ -21,6 +21,7 @@ from bot.db.models.enums import PromoCodeType
 from bot.keyboards.admin import promo_create_prompt_menu, promo_delete_confirm_menu, promo_detail_menu, promo_menu
 from bot.services import promo as promo_service
 from bot.states.admin import AdminStates
+from bot.constant.promo import PROMO_SPONSOR_TOKENS
 from bot.texts.admin import (
     ACTION_CANCELLED,
     PROMO_ACTIVATE_DONE,
@@ -32,6 +33,7 @@ from bot.texts.admin import (
     PROMO_DELETE_CONFIRM,
     PROMO_DELETE_DONE,
     PROMO_DETAIL,
+    PROMO_DETAIL_SPONSOR_LINE,
     PROMO_DETAIL_STATUS_ACTIVE,
     PROMO_DETAIL_STATUS_INACTIVE,
     PROMO_DETAIL_USES_LINE,
@@ -71,7 +73,8 @@ def _reward_summary(status: promo_service.PromoStatus) -> str:
 def _button_label(status: promo_service.PromoStatus) -> str:
     icon = PROMO_LINE_ACTIVE if status.is_active else PROMO_LINE_INACTIVE
     uses = PROMO_LINE_USES.format(used=status.used_count, max_uses=status.max_uses) if status.max_uses is not None else ""
-    return f"{icon} {status.code} | {_reward_summary(status)}{uses}"
+    sponsor = "💎" if status.sponsor_only else ""
+    return f"{icon} {sponsor}{status.code} | {_reward_summary(status)}{uses}"
 
 
 async def _render_promo_screen(session: AsyncSession) -> tuple[str, list[tuple[str, str]]]:
@@ -88,7 +91,10 @@ def _render_detail_text(status: promo_service.PromoStatus) -> str:
         else ""
     )
     status_label = PROMO_DETAIL_STATUS_ACTIVE if status.is_active else PROMO_DETAIL_STATUS_INACTIVE
-    return PROMO_DETAIL.format(code=status.code, status=status_label, reward=_reward_summary(status), uses_line=uses_line)
+    return PROMO_DETAIL.format(
+        code=status.code, status=status_label, reward=_reward_summary(status), uses_line=uses_line,
+        sponsor_line=PROMO_DETAIL_SPONSOR_LINE if status.sponsor_only else "",
+    )
 
 
 @router.callback_query(F.data == CB_ADMIN_PROMO)
@@ -119,6 +125,10 @@ async def apply_promo_create(message: Message, state: FSMContext, session: Async
     # Одна строка: КОД [uses|time|users] ПАРАМ НАГРАДА1:КОЛ НАГРАДА2:КОЛ ... (переработано
     # 2026-08-14 по запросу пользователя — было 4 строки, ровно один тип награды каждая).
     parts = (message.text or "").split()
+    # Необязательный флажок вторым словом: `КОД sponsor uses 100 ...` — только спонсоры.
+    sponsor_only = len(parts) > 1 and parts[1].lower() in PROMO_SPONSOR_TOKENS
+    if sponsor_only:
+        parts = parts[:1] + parts[2:]
     if len(parts) < 4:
         await message.answer(PROMO_CREATE_INVALID)
         return
@@ -176,6 +186,7 @@ async def apply_promo_create(message: Message, state: FSMContext, session: Async
             expires_at=expires_at,
             allowed_usernames=allowed_usernames,
             reward=reward,
+            sponsor_only=sponsor_only,
         )
     except promo_service.PromoTakenError:
         await message.answer(PROMO_CREATE_TAKEN)

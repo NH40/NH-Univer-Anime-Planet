@@ -17,6 +17,8 @@ from bot.texts.admin import (
     PROMO_DEACTIVATED,
     PROMO_EXPIRED,
     PROMO_NOT_ALLOWED,
+    PROMO_SPONSOR_CHECK_FAILED,
+    PROMO_SPONSOR_ONLY,
     PROMO_NOT_FOUND,
     PROMO_REDEEM_DONE,
     PROMO_REDEEM_PROMPT,
@@ -44,6 +46,12 @@ async def _redeem_and_reply(message: Message, session: AsyncSession, code: str) 
         return
     except promo_service.PromoNotAllowedError:
         await message.answer(PROMO_NOT_ALLOWED)
+        return
+    except promo_service.PromoSponsorOnlyError:
+        await message.answer(PROMO_SPONSOR_ONLY)
+        return
+    except promo_service.PromoSponsorCheckError:
+        await message.answer(PROMO_SPONSOR_CHECK_FAILED)
         return
     except promo_service.PromoUsesExhaustedError:
         await message.answer(PROMO_USES_EXHAUSTED)
