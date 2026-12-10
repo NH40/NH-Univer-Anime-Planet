@@ -57,6 +57,20 @@ lbp.universanimeplanet.ru {
 	}
 }
 
+# Бета-сервер LBP (NH-Lookism-Bot, docker-compose.beta.yml) — контейнеры `lbp_beta_*` в сети `edge`.
+# Пока бета выключена из админки основного бота, контейнеры остановлены и здесь будет 502 — так задумано.
+lbptest.universanimeplanet.ru {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy lbp_beta_api:8000
+	}
+
+	handle {
+		reverse_proxy lbp_beta_web:80
+	}
+}
+
 # Третий сайт — BTF (менеджмент команды, проект NH-BTFChat). Те же правила, что у LBP:
 # `btf_api`/`btf_web` — имена контейнеров BTF в общей сети `edge`.
 btf.universanimeplanet.ru {
